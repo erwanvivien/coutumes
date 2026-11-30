@@ -26,7 +26,10 @@ ENV NEXT_PUBLIC_BASE_URL="${NEXT_PUBLIC_BASE_URL}"
 COPY --from=deps /app/node_modules ./node_modules
 
 COPY apps/web/prisma ./prisma
-RUN npx prisma generate
+COPY apps/web/prisma.config.ts ./prisma.config.ts
+# Prisma 7 reads the datasource from prisma.config.ts, which requires POSTGRES_URL to be set;
+# `generate` never connects, so a placeholder is enough at build time.
+RUN POSTGRES_URL="postgresql://build:build@localhost:5432/build" npx prisma generate
 
 COPY packages/shared ./packages/shared
 COPY apps/web/app ./app

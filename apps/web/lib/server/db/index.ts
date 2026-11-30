@@ -2,9 +2,14 @@ import { assert, assertDefined } from '@/lib';
 import { PrismaClient } from '@/prisma/generated/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
-export const prismaClient: Omit<PrismaClient, `$${string}`> & {
-  $transaction: PrismaClient['$transaction'];
-} = {
+type Keys =
+  | Exclude<Extract<keyof PrismaClient, string>, `$${string}`>
+  | '$transaction'
+  | '$queryRaw';
+
+type PrismaFacade = { [Key in Keys]: PrismaClient[Key] };
+
+export const prismaClient: PrismaFacade = {
   get user() {
     return getPrismaClient().user;
   },
@@ -23,6 +28,10 @@ export const prismaClient: Omit<PrismaClient, `$${string}`> & {
   get $transaction() {
     const client = getPrismaClient();
     return client.$transaction.bind(client);
+  },
+  get $queryRaw() {
+    const client = getPrismaClient();
+    return client.$queryRaw.bind(client);
   },
 };
 
